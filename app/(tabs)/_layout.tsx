@@ -1,33 +1,47 @@
+// app/(tabs)/_layout.tsx
 import { Tabs } from 'expo-router';
-import React from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { Image, View, Text } from 'react-native';
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+const LogoEsfot = require('../../assets/images/esfot-logo.png'); 
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+        tabBarActiveTintColor: '#D41E26', // El color activo ahora es el rojo EPN
+        tabBarInactiveTintColor: '#888',
+        headerStyle: { 
+          backgroundColor: '#1A3A5C', // Azul institucional
+          height: 100, // Le damos un poco más de aire a la cabecera
+        },
+        headerTintColor: '#fff',
+        headerTitleStyle: {
+          fontWeight: 'bold',
+          fontSize: 18,
+        },
+        // Aquí personalizamos la cabecera para que parezca una app institucional
+        headerRight: () => (
+          <Image source={LogoEsfot} style={{ width: 100, height: 50, marginRight: 16 }} />
+        )
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title: 'Gestor de Tesis', // Título más profesional
+          tabBarLabel: 'Proyectos',
+          tabBarIcon: ({ color, size }) =>
+            <Ionicons name="list" size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="registro"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: 'Nuevo Proyecto',
+          tabBarLabel: 'Registrar',
+          tabBarIcon: ({ color, size }) =>
+            <Ionicons name="add-circle" size={size} color={color} />,
         }}
       />
     </Tabs>

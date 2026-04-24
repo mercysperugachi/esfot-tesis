@@ -4,7 +4,12 @@
     "slug": "esfot-tesis",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/esfot-logo.png",
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "scheme": "esfottesis",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
