@@ -28,6 +28,7 @@ export const proyectoSchema = z.object({
   fecha_fin: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato: AAAA-MM-DD').optional().or(z.literal('')),
   repositorio_github: z.string().url('Debe ser una URL válida').optional().or(z.literal('')),
   estado: z.enum(['En Progreso', 'Completado', 'Suspendido']),
+  documento_url: z.string().url('Debe ser una URL válida').optional().or(z.literal('')),
 });
 
 export type ProyectoFormData = z.infer<typeof proyectoSchema>;

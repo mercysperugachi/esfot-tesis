@@ -34,9 +34,10 @@ export const proyectoApi = {
   async create(dto: CreateProyectoDto): Promise<ProyectoTesis> {
     const payload: CreateProyectoDto = { ...dto };
 
-    // Evita enviar strings vacios a columnas opcionales (ej. fecha/date).
+    // Evita enviar strings vacios a columnas opcionales.
     if (!payload.fecha_fin?.trim()) delete payload.fecha_fin;
     if (!payload.repositorio_github?.trim()) delete payload.repositorio_github;
+    if (!payload.documento_url?.trim()) delete payload.documento_url;
 
     const { data, error } = await supabase
       .from(TABLE)
@@ -51,32 +52,31 @@ export const proyectoApi = {
     return data;
   },
 
-  /** Busca proyectos SÓLO por título (Reto 1) */
+  /** Busca proyectos SÓLO por título */
   async search(query: string): Promise<ProyectoTesis[]> {
     const { data, error } = await supabase
       .from(TABLE)
       .select("*")
-      .ilike('titulo', `%${query}%`) // Usamos ilike en lugar de or()
+      .ilike('titulo', `%${query}%`)
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message);
     return data ?? [];
   },
 
-
-  /** Actualiza un proyecto existente (Reto 3) */
-
+  /** Actualiza un proyecto existente */
   async update(id: string, dto: import('../model/types').UpdateProyectoDto): Promise<ProyectoTesis> {
     const payload = { ...dto };
     
-    // Evitamos enviar strings vacíos a columnas de tipo fecha
+    // Evitamos enviar strings vacíos
     if (!payload.fecha_fin?.trim()) delete payload.fecha_fin;
     if (!payload.repositorio_github?.trim()) delete payload.repositorio_github;
+    if (!payload.documento_url?.trim()) delete payload.documento_url;
 
     const { data, error } = await supabase
       .from(TABLE)
       .update(payload)
-      .eq("id", id) // Buscamos por ID
+      .eq("id", id)
       .select()
       .single();
 
@@ -87,16 +87,47 @@ export const proyectoApi = {
     return data;
   },
 
-  /** Elimina un proyecto por su ID (Reto 4) */
+  /** Elimina un proyecto por su ID */
   async delete(id: string): Promise<void> {
     const { error } = await supabase
       .from(TABLE)
       .delete()
-      .eq("id", id); // Busca exactamente esa fila y bórrala
+      .eq("id", id);
 
     if (error) {
       console.error("[proyectoApi.delete]", error.message);
       throw new Error(error.message);
+    }
+  },
+
+  /** Sube un PDF a Supabase Storage usando FormData (Especial para React Native) */
+  async uploadPdf(fileUri: string, fileName: string): Promise<string> {
+    try {
+      const filePath = `proyectos/${Date.now()}_${fileName}`;
+
+      // En React Native, la forma correcta de subir archivos físicos es con FormData
+      const formData = new FormData();
+      formData.append('file', {
+        uri: fileUri,
+        name: fileName,
+        type: 'application/pdf',
+      } as any); // Usamos "as any" para que TypeScript no se queje de la sintaxis nativa
+
+      const { data, error } = await supabase.storage
+        .from('documentos')
+        .upload(filePath, formData);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+      
+      const { data: { publicUrl } } = supabase.storage
+        .from('documentos')
+        .getPublicUrl(filePath);
+        
+      return publicUrl;
+    } catch (error: any) {
+      throw new Error(error.message || "Error de red al subir el archivo.");
     }
   }
 };

@@ -98,9 +98,20 @@ export function ProyectoDetalleScreen() {
           {proyecto.estado}
         </Text>
 
+        {/* --- NUEVO: Botón para ver el PDF --- */}
+        {proyecto.documento_url && (
+          <TouchableOpacity 
+            style={[styles.botonGithub, { backgroundColor: '#EBF5FB', marginTop: 24, marginBottom: 0 }]}
+            onPress={() => Linking.openURL(proyecto.documento_url as string)}
+          >
+            <Text style={[styles.botonGithubTexto, { color: '#2E6DA4' }]}> Ver Documento PDF</Text>
+          </TouchableOpacity>
+        )}
+
+        {/* Botón de GitHub existente (le ajusté un poco el margen para que se vean bien juntos) */}
         {proyecto.repositorio_github && (
           <TouchableOpacity 
-            style={styles.botonGithub}
+            style={[styles.botonGithub, { marginTop: 12 }]}
             onPress={() => Linking.openURL(proyecto.repositorio_github as string)}
           >
             <Text style={styles.botonGithubTexto}>Ir al Repositorio en GitHub</Text>

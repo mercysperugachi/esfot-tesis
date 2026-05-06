@@ -4,22 +4,22 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert,
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import * as DocumentPicker from 'expo-document-picker';
 import type { ProyectoTesis, EstadoProyecto } from '@entities/proyecto-tesis/model/types';
 import { proyectoApi } from '@entities/proyecto-tesis/api/proyectoApi';
-// Importamos el nuevo esquema de Zod en lugar de validateProyecto
 import { proyectoSchema, type ProyectoFormData } from '@features/registro-proyecto/api/createProyecto'; 
 
 const ESTADOS: EstadoProyecto[] = ['En Progreso', 'Completado', 'Suspendido'];
 
 interface Props {
-  proyecto: ProyectoTesis; // Recibimos el proyecto original
+  proyecto: ProyectoTesis;
   onSuccess?: () => void;
 }
 
 export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
   const [cargando, setCargando] = useState(false);
+  const [pdfSeleccionado, setPdfSeleccionado] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
 
-  // Inicializamos React Hook Form con los datos pre-llenados del proyecto
   const { control, handleSubmit, watch, setValue } = useForm<ProyectoFormData>({
     resolver: zodResolver(proyectoSchema),
     defaultValues: {
@@ -31,6 +31,7 @@ export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
       fecha_inicio: proyecto.fecha_inicio,
       fecha_fin: proyecto.fecha_fin || '',
       repositorio_github: proyecto.repositorio_github || '',
+      documento_url: proyecto.documento_url || '', // Agregado
       estado: proyecto.estado,
     },
     mode: 'onChange',
@@ -38,21 +39,52 @@ export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
 
   const estadoActual = watch('estado');
 
+  const seleccionarDocumento = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: 'application/pdf',
+      copyToCacheDirectory: true,
+    });
+    
+    if (!result.canceled && result.assets.length > 0) {
+      setPdfSeleccionado(result.assets[0]);
+    }
+  };
+
   const onSubmit = async (data: ProyectoFormData) => {
     try {
       setCargando(true);
-      await proyectoApi.update(proyecto.id, data as any);
+      
+      // 1. Mantenemos el PDF que ya tenía por defecto
+      let documentoUrlFinal = proyecto.documento_url;
+
+      // 2. Si el usuario seleccionó un NUEVO PDF, lo subimos y actualizamos la variable
+      if (pdfSeleccionado) {
+        documentoUrlFinal = await proyectoApi.uploadPdf(
+          pdfSeleccionado.uri,
+          pdfSeleccionado.name
+        );
+      }
+
+      // 3. Empaquetamos todo
+      const payloadFinal = {
+        ...data,
+        documento_url: documentoUrlFinal || undefined,
+      };
+
+      // 4. Actualizamos en Supabase
+      await proyectoApi.update(proyecto.id, payloadFinal as any);
+      
       Alert.alert('¡Actualizado!', 'Los cambios se guardaron correctamente.', [
         { text: 'OK', onPress: () => onSuccess?.() }
       ]);
-    } catch (error) {
-      Alert.alert('Error', 'No se pudo actualizar el proyecto.');
+    } catch (error: any) {
+      console.error("Error al actualizar:", error);
+      Alert.alert('Error', error.message || 'No se pudo actualizar el proyecto.');
     } finally {
       setCargando(false);
     }
   };
 
-  // Componente de texto enlazado a React Hook Form
   const CampoRHF = ({ name, label, placeholder, multiline = false, keyboardType = 'default' }: any) => (
     <Controller
       control={control}
@@ -77,7 +109,6 @@ export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
     />
   );
 
-  // Componente para manejar el DatePicker nativo
   const CampoFechaRHF = ({ name, label }: { name: keyof ProyectoFormData, label: string }) => {
     const [show, setShow] = useState(false);
 
@@ -87,7 +118,6 @@ export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
         name={name}
         render={({ field: { onChange, value }, fieldState: { error } }) => {
           const dateObj = value ? new Date(`${value}T12:00:00`) : new Date();
-
           const onDateChange = (event: any, selectedDate?: Date) => {
             setShow(Platform.OS === 'ios');
             if (event.type === 'set' && selectedDate) {
@@ -130,6 +160,29 @@ export function EditarProyectoForm({ proyecto, onSuccess }: Props) {
       <CampoFechaRHF name="fecha_fin" label="Fecha de Fin" />
 
       <CampoRHF name="repositorio_github" label="Repositorio GitHub" placeholder="https://github.com/..." keyboardType="url" />
+
+      {/* --- NUEVO: Selector de Documento PDF para Editar --- */}
+      <View style={styles.campoContenedor}>
+        <Text style={styles.etiqueta}>Documento de Tesis (PDF)</Text>
+        <TouchableOpacity 
+          style={[styles.input, { alignItems: 'center', backgroundColor: '#EBF5FB', borderColor: '#2E6DA4' }]} 
+          onPress={seleccionarDocumento}
+        >
+          <Text style={{ color: '#2E6DA4', fontWeight: '600' }}>
+            {pdfSeleccionado 
+              ? ` Archivo nuevo: ${pdfSeleccionado.name}` 
+              : proyecto.documento_url 
+                ? ' PDF actual subido (Toca para cambiar)' 
+                : ' Seleccionar archivo PDF...'}
+          </Text>
+        </TouchableOpacity>
+        
+        {pdfSeleccionado && (
+          <TouchableOpacity onPress={() => setPdfSeleccionado(null)} style={{ marginTop: 8 }}>
+            <Text style={{ color: '#E74C3C', fontSize: 12, textAlign: 'right' }}>Cancelar subida nueva</Text>
+          </TouchableOpacity>
+        )}
+      </View>
 
       <View style={styles.campoContenedor}>
         <Text style={styles.etiqueta}>Estado del Proyecto</Text>

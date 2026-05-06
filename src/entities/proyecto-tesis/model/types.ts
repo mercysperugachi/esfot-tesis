@@ -12,6 +12,7 @@ export interface ProyectoTesis {
   repositorio_github?: string;   // Ej: "https://github.com/usuario/repo"
   estado: EstadoProyecto;
   created_at: string;
+  documento_url?: string;           // URL al documento final del proyecto (PDF, etc.)
 }
  
 // DTO para crear un nuevo proyecto (sin id ni created_at, los genera Supabase)
